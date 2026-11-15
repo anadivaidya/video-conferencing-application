@@ -4,7 +4,6 @@ dotenv.config({
 });
 import express from "express";
 import { createServer } from "node:http";
-import mongoose from "mongoose";
 import cors from "cors";
 import userRoutes from "./routes/users.routes.js";
 import { connectToSocket } from "./controllers/socketManager.js";
