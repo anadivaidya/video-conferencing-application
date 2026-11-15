@@ -72,7 +72,39 @@ export const connectToSocket = (server) => {
       });
     });
 
-    socket.on("disconnect", () => {});
+    socket.on("disconnect", () => {
+      // Calculating timeSpent on the call
+      const timeSpent = timeOnline[socket.id]
+        ? Math.abs(new Date() - timeOnline[socket.id])
+        : 0;
+
+      console.log(`User ${socket.id} disconnected after ${timeSpent} ms`);
+
+      delete timeOnline[socket.id];
+
+      // Finding Room in which the socket belongs to
+      const matchingRoom = Object.keys(connections).find((roomKey) =>
+        connections[roomKey]?.includes(socket.id),
+      );
+
+      if (matchingRoom) {
+        // Removing the user from the room.
+        connections[matchingRoom] = connections[matchingRoom].filter(
+          (id) => id !== socket.id,
+        );
+
+        // Notifying everybody else in the room
+        connections[matchingRoom].forEach((elem) => {
+          io.to(elem).emit("user-left", socket.id);
+        });
+
+        // Checking if the room is empty if empty delete it.
+        if (connections[matchingRoom].length === 0) {
+          delete connections[matchingRoom];
+          delete messages[matchingRoom];
+        }
+      }
+    });
   });
   return io;
 };
