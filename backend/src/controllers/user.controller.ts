@@ -1,0 +1,84 @@
+import type { Request, Response } from "express";
+import httpStatus from "http-status";
+import { User } from "../models/user.model.js";
+import bcrypt, { hash } from "bcrypt";
+
+const register = async (req: Request, res: Response) => {
+  const { name, username, password } = req.body as {
+    name?: string;
+    username?: string;
+    password?: string;
+  };
+
+  if (!name || !username || !password) {
+    return res
+      .status(httpStatus.BAD_REQUEST)
+      .json({ message: "Name, Username and Password are required" });
+  }
+
+  try {
+    const existingUser = await User.findOne({ username });
+    if (existingUser) {
+      return res
+        .status(httpStatus.CONFLICT)
+        .json({ message: "User already exists" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const newUser = new User({
+      name: name,
+      username: username,
+      password: hashedPassword,
+    });
+
+    await newUser.save();
+
+    return res.status(httpStatus.CREATED).json({ message: "User Registered" });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.log(message);
+    res.json({ message: "Something went wrong" });
+  }
+};
+
+const login = async (req: Request, res: Response) => {
+  const { username, password } = req.body as {
+    username?: string;
+    password?: string;
+  };
+
+  if (!username || !password) {
+    return res
+      .status(httpStatus.BAD_REQUEST)
+      .json({ message: "Username and password not found" });
+  }
+
+  try {
+    const user = await User.findOne({ username });
+    if (!user || !user.password) {
+      return res
+        .status(httpStatus.NOT_FOUND)
+        .json({ message: "User not found" });
+    }
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      return res
+        .status(httpStatus.UNAUTHORIZED)
+        .json({ message: "Invalid Credentials" });
+    }
+
+    let token = crypto.randomUUID();
+    user.token = token;
+    await user.save();
+
+    return res.status(httpStatus.OK).json({ token: token });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return res
+      .status(httpStatus.INTERNAL_SERVER_ERROR)
+      .json({ message: `Something went wrong` });
+  }
+};
+
+export { login, register };

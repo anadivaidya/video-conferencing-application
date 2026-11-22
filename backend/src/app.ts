@@ -28,7 +28,8 @@ const start = async () => {
       console.log(`Listening on Port ${app.get("port")} `);
     });
   } catch (err) {
-    console.error("Failed to connect to MongoDB: ", err.message);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Failed to connect to MongoDB: ", message);
     process.exit(1);
   }
 };
