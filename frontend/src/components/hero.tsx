@@ -1,14 +1,16 @@
 export default function Hero() {
   return (
     <>
-      <div className="flex justify-between mx-auto max-w-5xl py-15 items-center">
+      <div className="flex justify-between mx-auto max-w-5xl py-5 my-1 items-center gap-15">
         <div>
-          <h1 className="text-6xl font-inter font-semibold">
-            Video Meetings <br /> with{" "}
-            <span className="text-7xl font-itim font-thin">huddle.</span>
+          <h1 className="flex flex-col gap-1 text-[66px] leading-none font-inter font-bold">
+            <span>Video Meetings</span>
+            <span>
+              with <span className="font-itim font-light">huddle.</span>
+            </span>
           </h1>
           <br />
-          <p className="font-inter text-xl text-[#555E56]">
+          <p className="font-inter text-[18px] text-[#555E56]">
             Try a one-on-one or group meeting. Enter a <br />
             meeting code to see how joining works.
           </p>
@@ -16,7 +18,7 @@ export default function Hero() {
           <div className="flex gap-4">
             <button
               type="button"
-              className="border bg-[#295D46] text-[#ffffff] px-2 py-2 rounded-xl flex justify-center items-center gap-2 text-lg font-medium h-15 w-full font-inter"
+              className="border bg-[#295D46] text-[#ffffff] px-2 py-2 rounded-xl flex justify-center items-center gap-2 text-14 font-medium h-15 w-full font-inter"
             >
               <svg
                 width="20"
@@ -44,7 +46,7 @@ export default function Hero() {
             </button>
             <button
               type="button"
-              className="flex items-center gap-2 rounded-xl border px-2 py-2 justify-center text-lg font-medium h-15 w-full font-inter"
+              className="flex items-center gap-2 rounded-xl border px-2 py-2 justify-center text-14 font-medium h-15 w-full font-inter"
             >
               {" "}
               <svg
@@ -73,14 +75,15 @@ export default function Hero() {
             </button>
           </div>
         </div>
-        <div>
+        <div className="h-[463px] w-[600px]">
           <img
-            src="C:\Users\asus\Desktop\1766314908_1766314908362101_thump.png"
+            src="/Meeting preview.png"
             alt="VCImage"
+            className=""
           />
         </div>
       </div>
-       <hr className="mx-auto max-w-7xl border-[#DEDFD7]" />
+      <hr className="mx-auto max-w-7xl border-[#DEDFD7]" />
     </>
   );
 }
