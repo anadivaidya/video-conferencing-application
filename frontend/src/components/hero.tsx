@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 export default function Hero() {
   return (
     <section>
@@ -16,9 +17,10 @@ export default function Hero() {
           </p>
 
           <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-md mx-auto lg:mx-0">
-            <button
-              type="button"
+            <Link
+              to="/authentication/register"
               className="bg-[#295D46] text-white px-5 py-3.5 rounded-xl flex justify-center items-center gap-2 text-[14px] font-medium w-full font-inter hover:bg-[#214b38] transition-colors"
+              
             >
               <svg
                 width="20"
@@ -43,15 +45,15 @@ export default function Hero() {
                 />
               </svg>
               <span>Get Started</span>
-            </button>
+            </Link>
           </div>
         </div>
 
         <div className="w-full lg:w-1/2 flex justify-center">
           <img
-            src="/Meeting preview.png"
+            src="/meeting-preview.png"
             alt="Video meeting preview"
-            className="w-full max-w-[540px] h-auto object-contain"
+            className="w-full max-w-135 h-auto object-contain"
           />
         </div>
       </div>

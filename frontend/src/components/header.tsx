@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm">
@@ -15,12 +16,12 @@ export default function Header() {
           </a>
         </nav>
 
-        <button
-          type="button"
-          className="border-[#D5DACF] border rounded-md px-3 sm:px-4 font-semibold text-[13px] sm:text-[14px] text-[#222722] h-[38px] sm:h-[41px] hover:bg-gray-50 transition-colors"
+        <Link
+          to="/authentication/login"
+          className="inline-flex items-center justify-center border-[#D5DACF] border rounded-md px-3 sm:px-4 font-semibold text-[13px] sm:text-[14px] text-[#222722] h-9.5 sm:h-10.25 hover:bg-gray-50 transition-colors"
         >
           Join a meeting
-        </button>
+        </Link>
       </div>
       <hr className="mx-auto max-w-7xl border-[#DEDFD7]" />
     </header>
