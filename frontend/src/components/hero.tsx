@@ -1,24 +1,24 @@
 export default function Hero() {
   return (
-    <>
-      <div className="flex justify-between mx-auto max-w-5xl py-5 my-1 items-center gap-15">
-        <div>
-          <h1 className="flex flex-col gap-1 text-[66px] leading-none font-inter font-bold">
+    <section>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12">
+        <div className="w-full lg:w-1/2 text-center lg:text-left">
+          <h1 className="flex flex-col gap-1 text-[40px] sm:text-[54px] lg:text-[66px] leading-none font-inter font-bold text-[#222722]">
             <span>Video Meetings</span>
             <span>
               with <span className="font-itim font-light">huddle.</span>
             </span>
           </h1>
-          <br />
-          <p className="font-inter text-[18px] text-[#555E56]">
-            Try a one-on-one or group meeting. Enter a <br />
-            meeting code to see how joining works.
+
+          <p className="mt-5 font-inter text-[16px] sm:text-[18px] text-[#555E56] max-w-md mx-auto lg:mx-0">
+            Try a one-on-one or group meeting. Enter a meeting code to see how
+            joining works.
           </p>
-          <br />
-          <div className="flex gap-4">
+
+          <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-md mx-auto lg:mx-0">
             <button
               type="button"
-              className="border bg-[#295D46] text-[#ffffff] px-2 py-2 rounded-xl flex justify-center items-center gap-2 text-14 font-medium h-15 w-full font-inter"
+              className="bg-[#295D46] text-white px-5 py-3.5 rounded-xl flex justify-center items-center gap-2 text-[14px] font-medium w-full font-inter hover:bg-[#214b38] transition-colors"
             >
               <svg
                 width="20"
@@ -44,46 +44,18 @@ export default function Hero() {
               </svg>
               <span>Get Started</span>
             </button>
-            {/* <button
-              type="button"
-              className="flex items-center gap-2 rounded-xl border px-2 py-2 justify-center text-14 font-medium h-15 w-full font-inter"
-            >
-              {" "}
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M3.75 3.75H14.25C15.4926 3.75 16.5 4.75736 16.5 6V12C16.5 13.2426 15.4926 14.25 14.25 14.25H3.75C2.50736 14.25 1.5 13.2426 1.5 12V6C1.5 4.75736 2.50736 3.75 3.75 3.75Z"
-                  strokeWidth="1.275"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  stroke="#222722"
-                />
-                <path
-                  d="M4.5 6.75H5.25M7.5 6.75H8.25M10.5 6.75H11.25M13.5 6.75H14.25M4.5 9.75H5.25M7.5 9.75H8.25M10.5 9.75H11.25M13.5 9.75H14.25M7.5 12H12"
-                  strokeWidth="1.275"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  stroke="#222722"
-                />
-              </svg>
-              <span>Join with a code</span>
-            </button> */}
           </div>
         </div>
-        <div className="h-[463px] w-[600px]">
+
+        <div className="w-full lg:w-1/2 flex justify-center">
           <img
             src="/Meeting preview.png"
-            alt="VCImage"
-            className=""
+            alt="Video meeting preview"
+            className="w-full max-w-[540px] h-auto object-contain"
           />
         </div>
       </div>
       <hr className="mx-auto max-w-7xl border-[#DEDFD7]" />
-    </>
+    </section>
   );
 }

@@ -1,17 +1,28 @@
 export default function Header() {
   return (
-    <>
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-1 py-5">
-        <h1 className="font-itim text-[#222722] text-[27px]">huddle.</h1>
-        <div className="flex items-center gap-5 pd font-inter text-[14px] text-[#555E56] font-semibold">
-          <h2>How it works</h2>
-          <h2>Features</h2>
-        </div>
-        <button className="border-[#D5DACF] border rounded-md py-1 px-1 font-semibold text-[14px] text-[#222722] h-[41px] w-[135px]">
+    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+        <a href="#" className="font-itim text-[#222722] text-[25px] sm:text-[27px]">
+          huddle.
+        </a>
+
+        <nav className="hidden sm:flex items-center gap-6 font-inter text-[14px] text-[#555E56] font-semibold">
+          <a href="#how-it-works" className="hover:text-[#222722] transition-colors">
+            How it works
+          </a>
+          <a href="#features" className="hover:text-[#222722] transition-colors">
+            Features
+          </a>
+        </nav>
+
+        <button
+          type="button"
+          className="border-[#D5DACF] border rounded-md px-3 sm:px-4 font-semibold text-[13px] sm:text-[14px] text-[#222722] h-[38px] sm:h-[41px] hover:bg-gray-50 transition-colors"
+        >
           Join a meeting
         </button>
       </div>
       <hr className="mx-auto max-w-7xl border-[#DEDFD7]" />
-    </>
+    </header>
   );
 }
