@@ -42,9 +42,9 @@ export default function Hero() {
                   stroke="white"
                 />
               </svg>
-              <span>Start a Meeting</span>
+              <span>Get Started</span>
             </button>
-            <button
+            {/* <button
               type="button"
               className="flex items-center gap-2 rounded-xl border px-2 py-2 justify-center text-14 font-medium h-15 w-full font-inter"
             >
@@ -72,7 +72,7 @@ export default function Hero() {
                 />
               </svg>
               <span>Join with a code</span>
-            </button>
+            </button> */}
           </div>
         </div>
         <div className="h-[463px] w-[600px]">

@@ -3,3 +3,8 @@
   --font-itim: "Itim";
   --font-inter: "Inter";
 }
+@layer base{
+  html, body{
+    scroll-behavior: smooth;
+  }
+}
