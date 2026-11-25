@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import hero from "../assets/images/hero.png";
 export default function Hero() {
   return (
     <section>
@@ -51,7 +52,7 @@ export default function Hero() {
 
         <div className="w-full lg:w-1/2 flex justify-center">
           <img
-            src="/meeting-preview.png"
+            src={hero}
             alt="Video meeting preview"
             className="w-full max-w-135 h-auto object-contain"
           />

@@ -1,13 +1,34 @@
 import { useState, type SubmitEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../contexts/AuthContext";
+import axios from "axios";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
+  const { handleLogin } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    // TODO: call POST /login
+    setError("");
+    setLoading(true);
+
+    try {
+      await handleLogin(username, password);
+      navigate("/");
+    } catch (err) {
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.message || "Invalid Username or Password");
+      } else {
+        setError("Something went wrong.");
+      }
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -42,12 +63,13 @@ export default function Login() {
             className="w-full border border-[#D5DACF] rounded-xl px-3.5 py-2.5 text-[15px] placeholder:text-[#555E56]/60 focus:outline-none focus:border-[#295D46]"
           />
         </div>
+        {error && (<p className="text-[13px] text-red-600 text-center">{error}</p>)}
 
         <button
           type="submit"
           className="mt-2 bg-[#295D46] hover:bg-[#214b38] transition-colors text-[14px] font-medium text-white rounded-xl py-3 w-full cursor-pointer"
         >
-          Sign In
+          {loading? "Signing In..." : "Sign In"}
         </button>
       </form>
 

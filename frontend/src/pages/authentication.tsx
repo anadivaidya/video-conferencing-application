@@ -12,12 +12,12 @@ export default function Authentication() {
             huddle.
           </Link>
           <h1 className="mt-4 font-bold text-[26px] leading-tight">
-            {isRegister ? "Create an account" : "Welcome back"}
+            {isRegister ? "Register" : "Login"}
           </h1>
           <p className="mt-1 text-[14px] text-[#555E56]">
             {isRegister
-              ? "Register"
-              : "Login"}
+              ? "Create an account"
+              : "Welcome Back"}
           </p>
         </div>
 
