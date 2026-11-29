@@ -1,20 +1,33 @@
 import { Link } from "react-router";
-export default function Header() {
+export interface HeaderProps {
+  showFeatures: boolean;
+}
+export default function Header({ showFeatures }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-        <a href="#" className="font-itim text-[#222722] text-[25px] sm:text-[27px]">
+        <a
+          href="#"
+          className="font-itim text-[#222722] text-[25px] sm:text-[27px]"
+        >
           huddle.
         </a>
-
-        <nav className="hidden sm:flex items-center gap-6 font-inter text-[14px] text-[#555E56] font-semibold">
-          <a href="#how-it-works" className="hover:text-[#222722] transition-colors">
-            How it works
-          </a>
-          <a href="#features" className="hover:text-[#222722] transition-colors">
-            Features
-          </a>
-        </nav>
+        {showFeatures && (
+          <nav className="hidden sm:flex items-center gap-6 font-inter text-[14px] text-[#555E56] font-semibold">
+            <a
+              href="#how-it-works"
+              className="hover:text-[#222722] transition-colors"
+            >
+              How it works
+            </a>
+            <a
+              href="#features"
+              className="hover:text-[#222722] transition-colors"
+            >
+              Features
+            </a>
+          </nav>
+        )}
 
         <Link
           to="/authentication/login"

@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
 import httpStatus from "http-status";
 import { User } from "../models/user.model.js";
-import bcrypt, { hash } from "bcrypt";
+import bcrypt from "bcrypt";
+import crypto from "node:crypto"
 
 const register = async (req: Request, res: Response) => {
   const { name, username, password } = req.body as {
@@ -38,7 +39,7 @@ const register = async (req: Request, res: Response) => {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.log(message);
-    res.json({ message: "Something went wrong" });
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong" });
   }
 };
 
@@ -72,7 +73,14 @@ const login = async (req: Request, res: Response) => {
     user.token = token;
     await user.save();
 
-    return res.status(httpStatus.OK).json({ token: token });
+    return res.status(httpStatus.OK).json({
+      token,
+      user: {
+        _id: user._id,
+        name: user.name,
+        username: user.username,
+      },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return res
