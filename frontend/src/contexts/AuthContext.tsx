@@ -16,7 +16,8 @@ export interface AuthContextType {
   handleLogin: (
     username: string,
     password: string
-  ) => void
+  ) => void;
+  handleLogout: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
