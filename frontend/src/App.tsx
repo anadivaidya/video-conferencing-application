@@ -1,6 +1,6 @@
 import "./App.css";
 import Landing from "./pages/landing";
-import { BrowserRouter, Routes, Route, Navigate, replace } from "react-router";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import Login from "./components/login";
 import Register from "./components/register";
 import Authentication from "./pages/authentication";

@@ -4,8 +4,6 @@ import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET as string;
-
 const register = async (req: Request, res: Response) => {
   const { name, username, password } = req.body as {
     name?: string;
@@ -46,6 +44,7 @@ const register = async (req: Request, res: Response) => {
 };
 
 const login = async (req: Request, res: Response) => {
+  const JWT_SECRET = process.env.JWT_SECRET as string;
   const { username, password } = req.body as {
     username?: string;
     password?: string;
@@ -87,6 +86,7 @@ const login = async (req: Request, res: Response) => {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    console.log(message)
     return res
       .status(httpStatus.INTERNAL_SERVER_ERROR)
       .json({ message: `Something went wrong` });

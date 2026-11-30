@@ -1,7 +1,4 @@
-import dotenv from "dotenv";
-dotenv.config({
-  path: "./.env",
-});
+import "dotenv/config";
 import express from "express";
 import { createServer } from "node:http";
 import cors from "cors";
