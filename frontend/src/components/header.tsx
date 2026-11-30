@@ -1,13 +1,14 @@
 import { Link } from "react-router";
 export interface HeaderProps {
   showFeatures: boolean;
+  to: string
 }
-export default function Header({ showFeatures }: HeaderProps) {
+export default function Header({ showFeatures, to }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
         <a
-          href="#"
+          href={to}
           className="font-itim text-[#222722] text-[25px] sm:text-[27px]"
         >
           huddle.

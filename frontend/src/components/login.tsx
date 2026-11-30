@@ -19,7 +19,7 @@ export default function Login() {
 
     try {
       await handleLogin(username, password);
-      navigate("/");
+      navigate("/home");
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.message || "Invalid Username or Password");

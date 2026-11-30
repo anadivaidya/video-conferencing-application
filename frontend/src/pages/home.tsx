@@ -123,7 +123,7 @@ export default function Home() {
 
   return (
     <div className="min-h-dvh bg-white font-inter text-[#222722] flex flex-col justify-between">
-      <Header showFeatures={false} />
+      <Header showFeatures={false} to="/" />
 
       <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
         <h1 className="font-inter text-3xl sm:text-5xl font-semibold tracking-tight text-[#222722]">

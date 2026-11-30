@@ -2,7 +2,9 @@ import type { Request, Response } from "express";
 import httpStatus from "http-status";
 import { User } from "../models/user.model.js";
 import bcrypt from "bcrypt";
-import crypto from "node:crypto"
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET as string;
 
 const register = async (req: Request, res: Response) => {
   const { name, username, password } = req.body as {
@@ -55,6 +57,10 @@ const login = async (req: Request, res: Response) => {
       .json({ message: "Username and password not found" });
   }
 
+  if(!JWT_SECRET){
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({message: "JWT not configured."})
+  }
+
   try {
     const user = await User.findOne({ username });
     if (!user || !user.password) {
@@ -69,9 +75,7 @@ const login = async (req: Request, res: Response) => {
         .json({ message: "Invalid Credentials" });
     }
 
-    let token = crypto.randomUUID();
-    user.token = token;
-    await user.save();
+    const token = jwt.sign({userId: user._id.toString(), username: user.username}, JWT_SECRET, {expiresIn: "1d"});
 
     return res.status(httpStatus.OK).json({
       token,

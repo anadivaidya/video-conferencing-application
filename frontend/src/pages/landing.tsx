@@ -7,7 +7,7 @@ import Footer from "../components/footer";
 export default function Landing() {
   return (
     <>
-      <Header showFeatures/>
+      <Header showFeatures={true} to="#"/>
       <Hero />
       <Content />
       <Feature />
