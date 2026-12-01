@@ -8,6 +8,8 @@ import { AuthProvider } from "./contexts/AuthProvider";
 import Home from "./pages/home";
 import type { ReactNode } from "react";
 import { useAuth } from "./contexts/AuthContext";
+import Lobby from "./pages/lobby";
+import Room from "./pages/room";
 
 function GuestOnlyRoute({ children }: { children: ReactNode }) {
   const { userData } = useAuth();
@@ -40,6 +42,8 @@ function App() {
               <Route path="register" element={<Register />} />
             </Route>
             <Route path="/home" element={<Home />} />
+            <Route path="/lobby" element={<Lobby />}/>
+            <Route path="/room/:roomId" element={<Room/>}/>
           </Routes>
         </AuthProvider>
       </BrowserRouter>

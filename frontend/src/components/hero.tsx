@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import hero from "../assets/images/hero.png";
+import { useAuth } from "../contexts/AuthContext";
+
 export default function Hero() {
+  const { userData } = useAuth();
+  const isLoggedIn = Boolean(userData || localStorage.getItem("token"));
   return (
     <section>
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12">
@@ -19,9 +23,8 @@ export default function Hero() {
 
           <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-md mx-auto lg:mx-0">
             <Link
-              to="/authentication/register"
+              to={isLoggedIn ? "/home" : "/authentication/register"}
               className="bg-[#295D46] text-white px-5 py-3.5 rounded-xl flex justify-center items-center gap-2 text-[14px] font-medium w-full font-inter hover:bg-[#214b38] transition-colors"
-              
             >
               <svg
                 width="20"
