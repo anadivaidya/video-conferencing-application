@@ -10,7 +10,7 @@ export interface IActivity {
 const activitySchema = new Schema<IActivity>(
   {
     user_id: { type: String, required: true },
-    meetingCode: { type: String, required: true },
+    meetingCode: { type: String, required: true,  trim: true, lowercase: true, maxlength: 64},
     date: { type: Date, default: Date.now, required: true },
   },
   { timestamps: true },

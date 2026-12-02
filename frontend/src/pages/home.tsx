@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
+import axios from "axios";
 import Header from "../components/header";
 import Footer from "../components/footer";
 import HistorySpan from "../components/historySpan";
 import { useAuth } from "../contexts/AuthContext";
-import axios from "axios";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+import { client } from "../api/client";
 
 export interface ActivityItem {
   _id?: string;
@@ -44,11 +43,11 @@ export default function Home() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState("");
 
-  const userIdentifier = userData?.username?.trim() || "";
-  const visibleHistory = userIdentifier? historyItems: []
+  const isLoggedIn = Boolean(userData?.username);
+  const visibleHistory = isLoggedIn ? historyItems : [];
 
   useEffect(() => {
-    if (!userIdentifier) return;
+    if (!isLoggedIn) return;
 
     const controller = new AbortController();
 
@@ -57,10 +56,9 @@ export default function Home() {
       setHistoryError("");
 
       try {
-        const res = await axios.get(`${API_URL}/get-all-activity`, {
-          params: { user_id: userIdentifier },
+        // The server identifies the user from the JWT; no user id is sent.
+        const res = await client.get("/get-all-activity", {
           signal: controller.signal,
-          withCredentials: true,
         });
 
         const data = res.data;
@@ -72,7 +70,7 @@ export default function Home() {
 
         setHistoryItems(list);
       } catch (err) {
-        if (!axios.isCancel(err) && (err as { name?: string })?.name !== "CanceledError") {
+        if (!axios.isCancel(err)) {
           setHistoryError("Could not load call history.");
         }
       } finally {
@@ -85,19 +83,12 @@ export default function Home() {
     void loadHistory();
 
     return () => controller.abort();
-  }, [userIdentifier]);
+  }, [isLoggedIn, userData?.username]);
 
   async function recordAndNavigate(code: string) {
-    if (userIdentifier) {
+    if (isLoggedIn) {
       try {
-        await axios.post(
-          `${API_URL}/add-to-activity`,
-          {
-            user_id: userIdentifier,
-            meetingCode: code,
-          },
-          { withCredentials: true },
-        );
+        await client.post("/add-to-activity", { meetingCode: code });
       } catch {
         // Don't block entering the room if logging fails
       }
@@ -123,7 +114,7 @@ export default function Home() {
 
   return (
     <div className="min-h-dvh bg-white font-inter text-[#222722] flex flex-col justify-between">
-      <Header showFeatures={false} showButton={false}to="/" />
+      <Header showFeatures={false} showButton={false} to="/" />
 
       <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
         <h1 className="font-inter text-3xl sm:text-5xl font-semibold tracking-tight text-[#222722]">
@@ -198,7 +189,7 @@ export default function Home() {
               No recent meetings yet.
             </p>
           ) : (
-            <div className="mt-4 max-h-64 overflow-y-auto flex flex-col gap-2.5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-none]">
+            <div className="mt-4 max-h-64 overflow-y-auto flex flex-col gap-2.5 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {visibleHistory.map((item, idx) => (
                 <HistorySpan
                   key={item._id ?? `${idx}-${item.meetingCode}`}
