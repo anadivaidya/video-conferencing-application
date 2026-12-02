@@ -43,6 +43,12 @@ const register = async (req: Request, res: Response) => {
   }
 };
 
+const me = async(req: Request, res: Response) => {
+  const user = await User.findById(req.user?.userId).select("name username");
+  if(!user) return res.status(httpStatus.UNAUTHORIZED).json({message: "User not found"});
+  return res.status(httpStatus.OK).json({user});
+}
+
 const login = async (req: Request, res: Response) => {
   const JWT_SECRET = process.env.JWT_SECRET as string;
   const { username, password } = req.body as {
@@ -93,4 +99,4 @@ const login = async (req: Request, res: Response) => {
   }
 };
 
-export { login, register };
+export { login, register, me };

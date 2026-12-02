@@ -7,6 +7,7 @@ export interface User {
 
 export interface AuthContextType {
   userData: User | null;
+  authLoading: boolean;
   setUserData: React.Dispatch<React.SetStateAction<User | null>>;
   handleRegister: (
     name: string,

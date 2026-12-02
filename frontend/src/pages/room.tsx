@@ -45,29 +45,33 @@ function MediaTrackPlayer({
 
 interface GroupedPeerMedia{
     peerId: string;
+    peerName: string;
     videoTrack: MediaStreamTrack | null;
     audioTrack: MediaStreamTrack | null;
 }  
 
 function RemotePeerTile({peer}: {peer: GroupedPeerMedia}){
+    const label = peer.peerName.trim() || `Peer ${peer.peerId.slice(0,6)}`;
+    const initials = label.slice(0,2).toUpperCase();
     return(
         <div className="bg-[#1B221E] rounded-xl overflow-hidden relative aspect-video border border-white/10 flex items-center justify-center">
       {peer.videoTrack ? (
         <MediaTrackPlayer
           track={peer.videoTrack}
           kind="video"
+          muted
           className="w-full h-full object-cover"
         />
       ) : (
         <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-sm font-semibold">
-          {peer.peerId.slice(0, 2).toUpperCase()}
+          {initials}
         </div>
       )}
 
       <MediaTrackPlayer track={peer.audioTrack} kind="audio" />
 
       <span className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/60 text-white text-xs">
-        Peer {peer.peerId.slice(0, 6)}
+        {label}
       </span>
     </div>
     )
@@ -91,48 +95,69 @@ export default function Room() {
 
     const displayName = userData?.username || "Guest";
 
-    const {connected, peerIds, messages, remoteTracks, sendMessage} = useRoomMedia({
+    async function getLocalStream(): Promise<MediaStream | null> {
+      const attempts: MediaStreamConstraints[] = [
+        { video: true, audio: true},
+      {video: false, audio: true},
+    {video: true, audio: false},];
+    for(const constraints of attempts){
+      try{
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch(err){
+        console.error("getUserMedia failed for", constraints, err)
+      }
+    }
+      return null
+    }
+
+    const {connected, peerIds,peerNames, messages, remoteTracks, sendMessage} = useRoomMedia({
         roomId,
         username: displayName,
         localStream,
     });
 
     useEffect(() => {
-        let active = true;
-        navigator.mediaDevices.getUserMedia({video: true, audio: true}).then((stream) => {
-            if(!active){
-                stream.getTracks().forEach((t) => t.stop());
-                return;
-            }
-            stream.getAudioTracks().forEach((t) => (t.enabled = micOn));
-            stream.getVideoTracks().forEach((t) => (t.enabled = camOn));
-            localStreamRef.current = stream;
-            setLocalStream(stream);
-            if (localVideoRef.current){
-                localVideoRef.current.srcObject = stream;
-            }
-        }).catch(() => {
-            setCamOn(false);
-        })
-        return () => {
-            active = false;
-            localStreamRef.current?.getTracks().forEach((t) => t.stop());
-            localStreamRef.current = null;
-            setLocalStream(null);
-        };
-    }, []);
+  let active = true;
+  getLocalStream().then((stream) => {
+    if (!stream) {
+      setCamOn(false);
+      setMicOn(false);
+      return;
+    }
+    if (!active) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    if (stream.getVideoTracks().length === 0) setCamOn(false);
+    if (stream.getAudioTracks().length === 0) setMicOn(false);
+    stream.getAudioTracks().forEach((t) => (t.enabled = micOn));
+    stream.getVideoTracks().forEach((t) => (t.enabled = camOn));
+    localStreamRef.current = stream;
+    setLocalStream(stream);
+    if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+  });
+  return () => {
+    active = false;
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    localStreamRef.current = null;
+    setLocalStream(null);
+  };
+}, []);
 
     const groupedPeers = useMemo<GroupedPeerMedia[]>(() => {
         const map = new Map<string, GroupedPeerMedia>();
         for(const id of peerIds){
-            map.set(id, {peerId: id, videoTrack: null, audioTrack: null});
+            map.set(id, {peerId: id, peerName: peerNames[id] ?? `Peer ${id.slice(0,6)}`,videoTrack: null, audioTrack: null});
         }
         for(const item of remoteTracks as RemoteTrackItem[]){
             const existing = map.get(item.peerId) ?? {
                 peerId: item.peerId,
+                peerName: peerNames[item.peerId] ?? `Peer ${item.peerId.slice(0,6)}`,
                 videoTrack: null,
                 audioTrack: null,
             };
+            existing.peerName = peerNames[item.peerId] ?? existing.peerName;
+
             if(item.kind === "video"){
                 existing.videoTrack = item.track;
             } else if (item.kind === "audio"){
@@ -141,7 +166,7 @@ export default function Room() {
             map.set(item.peerId, existing);
         }
         return Array.from(map.values());
-    }, [peerIds, remoteTracks]);
+    }, [peerIds, peerNames, remoteTracks]);
 
     const toggleMic = () => {
         const next = !micOn;

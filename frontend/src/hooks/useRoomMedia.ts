@@ -39,6 +39,8 @@ interface SignalErrorResponse {
   error?: string;
 }
 
+const STALE = "STALE_SESSION";
+
 export function useRoomMedia({
   roomId,
   username,
@@ -53,6 +55,27 @@ export function useRoomMedia({
   const videoProducerRef = useRef<msTypes.Producer | null>(null);
   const consumersRef = useRef<Map<string, msTypes.Consumer>>(new Map());
   const consumedProducerIdsRef = useRef<Set<string>>(new Set());
+
+  // Producers announced before the recv transport was ready.
+  const pendingProducersRef = useRef<
+    Array<{ peerId: string; producerId: string }>
+  >([]);
+  // Serializes produceStream calls so we never produce the same track twice.
+  const produceLockRef = useRef<Promise<void>>(Promise.resolve());
+  // Incremented every time the socket effect starts/stops; lets stale async
+  // work (e.g. React StrictMode double-run, reconnects) bail out.
+  const sessionRef = useRef(0);
+
+  // Always-fresh copies of props, so the socket effect doesn't depend on them.
+  const localStreamRef = useRef<MediaStream | null>(localStream);
+  const usernameRef = useRef(username);
+
+  // Sync refs in an effect (not during render). This must stay ABOVE the
+  // socket effect and the produce effect so the refs are fresh when they run.
+  useEffect(() => {
+    localStreamRef.current = localStream;
+    usernameRef.current = username;
+  }, [localStream, username]);
 
   const [connected, setConnected] = useState(false);
   const [peerIds, setPeerIds] = useState<string[]>([]);
@@ -91,11 +114,35 @@ export function useRoomMedia({
     [roomId],
   );
 
+  const resetMedia = useCallback(() => {
+    audioProducerRef.current?.close();
+    videoProducerRef.current?.close();
+    audioProducerRef.current = null;
+    videoProducerRef.current = null;
+
+    consumersRef.current.forEach((c) => c.close());
+    consumersRef.current.clear();
+    consumedProducerIdsRef.current.clear();
+    pendingProducersRef.current = [];
+
+    sendTransportRef.current?.close();
+    recvTransportRef.current?.close();
+    sendTransportRef.current = null;
+    recvTransportRef.current = null;
+    deviceRef.current = null;
+    produceLockRef.current = Promise.resolve();
+  }, []);
+
   const consumeProducer = useCallback(
     async (peerId: string, producerId: string) => {
       const device = deviceRef.current;
       const recvTransport = recvTransportRef.current;
-      if (!device || !recvTransport) return;
+
+      // Not ready yet: remember it and consume once init finishes.
+      if (!device || !recvTransport) {
+        pendingProducersRef.current.push({ peerId, producerId });
+        return;
+      }
       if (consumedProducerIdsRef.current.has(producerId)) return;
 
       consumedProducerIdsRef.current.add(producerId);
@@ -154,128 +201,165 @@ export function useRoomMedia({
     [emitSignal],
   );
 
-  const initDeviceAndTransports = useCallback(async () => {
-    const { rtpCapabilities } = await emitSignal<{
-      rtpCapabilities: msTypes.RtpCapabilities;
-    }>("getRouterRtpCapabilities");
+  const initDeviceAndTransports = useCallback(
+    async (isStale: () => boolean) => {
+      const check = () => {
+        if (isStale()) throw new Error(STALE);
+      };
 
-    const device = new mediasoupClient.Device();
-    await device.load({ routerRtpCapabilities: rtpCapabilities });
-    deviceRef.current = device;
+      const { rtpCapabilities } = await emitSignal<{
+        rtpCapabilities: msTypes.RtpCapabilities;
+      }>("getRouterRtpCapabilities");
+      check();
 
-    // Send transport (for producing local audio/video)
-    const sendRes = await emitSignal<{ params?: msTypes.TransportOptions }>(
-      "createWebRtcTransport",
-    );
-    if (!sendRes?.params?.iceCandidates?.length) {
-      throw new Error("Invalid send transport params: missing iceCandidates");
-    }
+      const device = new mediasoupClient.Device();
+      await device.load({ routerRtpCapabilities: rtpCapabilities });
+      check();
+      deviceRef.current = device;
 
-    const sendTransport = device.createSendTransport(sendRes.params);
-    sendTransport.on(
-      "connect",
-      async ({ dtlsParameters }, callback, errback) => {
-        try {
-          await emitSignal("connectTransport", {
-            transportId: sendTransport.id,
-            dtlsParameters,
+      // Send transport
+      const sendRes = await emitSignal<{ params?: msTypes.TransportOptions }>(
+        "createWebRtcTransport",
+      );
+      check();
+      if (!sendRes?.params?.iceCandidates?.length) {
+        throw new Error("Invalid send transport params: missing iceCandidates");
+      }
+
+      const sendTransport = device.createSendTransport(sendRes.params);
+      sendTransport.on(
+        "connect",
+        async ({ dtlsParameters }, callback, errback) => {
+          try {
+            await emitSignal("connectTransport", {
+              transportId: sendTransport.id,
+              dtlsParameters,
+            });
+            callback();
+          } catch (err) {
+            errback(err as Error);
+          }
+        },
+      );
+      sendTransport.on(
+        "produce",
+        async ({ kind, rtpParameters }, callback, errback) => {
+          try {
+            const { id } = await emitSignal<{ id: string }>("produce", {
+              transportId: sendTransport.id,
+              kind,
+              rtpParameters,
+            });
+            callback({ id });
+          } catch (err) {
+            errback(err as Error);
+          }
+        },
+      );
+      sendTransportRef.current = sendTransport;
+
+      // Recv transport
+      const recvRes = await emitSignal<{ params?: msTypes.TransportOptions }>(
+        "createWebRtcTransport",
+      );
+      check();
+      if (!recvRes?.params?.iceCandidates?.length) {
+        throw new Error("Invalid recv transport params: missing iceCandidates");
+      }
+
+      const recvTransport = device.createRecvTransport(recvRes.params);
+      recvTransport.on(
+        "connect",
+        async ({ dtlsParameters }, callback, errback) => {
+          try {
+            await emitSignal("connectTransport", {
+              transportId: recvTransport.id,
+              dtlsParameters,
+            });
+            callback();
+          } catch (err) {
+            errback(err as Error);
+          }
+        },
+      );
+      recvTransportRef.current = recvTransport;
+
+      // Producers that already exist in the room
+      const { producers = [] } = await emitSignal<{
+        producers: Array<{
+          peerId: string;
+          producerId: string;
+          kind: "audio" | "video";
+        }>;
+      }>("getProducers");
+      check();
+
+      for (const prod of producers) {
+        await consumeProducer(prod.peerId, prod.producerId);
+      }
+
+      // Producers announced via "new-producer" while we were still setting up.
+      const pending = pendingProducersRef.current.splice(0);
+      for (const p of pending) {
+        await consumeProducer(p.peerId, p.producerId);
+      }
+    },
+    [consumeProducer, emitSignal],
+  );
+
+  const produceStream = useCallback((stream: MediaStream): Promise<void> => {
+    // Chain onto the previous call so two calls can't both pass the null check.
+    produceLockRef.current = produceLockRef.current
+      .then(async () => {
+        const sendTransport = sendTransportRef.current;
+        if (!sendTransport) return;
+
+        const audioTrack = stream.getAudioTracks()[0];
+        const videoTrack = stream.getVideoTracks()[0];
+
+        if (audioTrack && !audioProducerRef.current) {
+          audioProducerRef.current = await sendTransport.produce({
+            track: audioTrack,
           });
-          callback();
-        } catch (err) {
-          errback(err as Error);
         }
-      },
-    );
-
-    sendTransport.on(
-      "produce",
-      async ({ kind, rtpParameters }, callback, errback) => {
-        try {
-          const { id } = await emitSignal<{ id: string }>("produce", {
-            transportId: sendTransport.id,
-            kind,
-            rtpParameters,
+        if (videoTrack && !videoProducerRef.current) {
+          videoProducerRef.current = await sendTransport.produce({
+            track: videoTrack,
           });
-          callback({ id });
-        } catch (err) {
-          errback(err as Error);
         }
-      },
-    );
-    sendTransportRef.current = sendTransport;
-
-    // Recv transport (for consuming remote audio/video)
-    const recvRes = await emitSignal<{ params?: msTypes.TransportOptions }>(
-      "createWebRtcTransport",
-    );
-    if (!recvRes?.params?.iceCandidates?.length) {
-      throw new Error("Invalid recv transport params: missing iceCandidates");
-    }
-
-    const recvTransport = device.createRecvTransport(recvRes.params);
-    recvTransport.on(
-      "connect",
-      async ({ dtlsParameters }, callback, errback) => {
-        try {
-          await emitSignal("connectTransport", {
-            transportId: recvTransport.id,
-            dtlsParameters,
-          });
-          callback();
-        } catch (err) {
-          errback(err as Error);
-        }
-      },
-    );
-    recvTransportRef.current = recvTransport;
-
-    // Consume any producers that already exist in the room
-    const { producers = [] } = await emitSignal<{
-      producers: Array<{
-        peerId: string;
-        producerId: string;
-        kind: "audio" | "video";
-      }>;
-    }>("getProducers");
-
-    for (const prod of producers) {
-      await consumeProducer(prod.peerId, prod.producerId);
-    }
-  }, [consumeProducer, emitSignal]);
-
-  const produceStream = useCallback(async (stream: MediaStream) => {
-    const sendTransport = sendTransportRef.current;
-    if (!sendTransport) return;
-
-    const audioTrack = stream.getAudioTracks()[0];
-    const videoTrack = stream.getVideoTracks()[0];
-
-    if (audioTrack && !audioProducerRef.current) {
-      audioProducerRef.current = await sendTransport.produce({
-        track: audioTrack,
+      })
+      .catch((err) => {
+        console.error("produceStream error:", err);
       });
-    }
-    if (videoTrack && !videoProducerRef.current) {
-      videoProducerRef.current = await sendTransport.produce({
-        track: videoTrack,
-      });
-    }
+    return produceLockRef.current;
   }, []);
 
+  // Socket + mediasoup lifecycle. Depends only on roomId/serverUrl, NOT on
+  // username or localStream (those are read through refs).
   useEffect(() => {
+    const session = ++sessionRef.current;
+    const isStale = () => sessionRef.current !== session;
+
     const socket = io(serverUrl);
     socketRef.current = socket;
 
     socket.on("connect", async () => {
       setConnected(true);
-      socket.emit("join-call", roomId, username);
+
+      // On a reconnect, start from a clean slate.
+      resetMedia();
+      setRemoteTracks([]);
+
+      socket.emit("join-call", roomId, usernameRef.current);
 
       try {
-        await initDeviceAndTransports();
-        if (localStream) {
-          await produceStream(localStream);
+        await initDeviceAndTransports(isStale);
+        if (isStale()) return;
+        if (localStreamRef.current) {
+          await produceStream(localStreamRef.current);
         }
       } catch (err) {
+        if (err instanceof Error && err.message === STALE) return;
         console.error("Mediasoup init error:", err);
       }
     });
@@ -361,40 +445,32 @@ export function useRoomMedia({
     );
 
     return () => {
-      audioProducerRef.current?.close();
-      videoProducerRef.current?.close();
-      audioProducerRef.current = null;
-      videoProducerRef.current = null;
-
-      consumersRef.current.forEach((c) => c.close());
-      consumersRef.current.clear();
-      consumedProducerIdsRef.current.clear();
-
-      sendTransportRef.current?.close();
-      recvTransportRef.current?.close();
-      sendTransportRef.current = null;
-      recvTransportRef.current = null;
-      deviceRef.current = null;
-
+      sessionRef.current++; // invalidates any in-flight init
+      resetMedia();
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [roomId, serverUrl, username, initDeviceAndTransports, produceStream]);
+  }, [
+    roomId,
+    serverUrl,
+    initDeviceAndTransports,
+    produceStream,
+    consumeProducer,
+    resetMedia,
+  ]);
 
-  // If localStream arrives or changes after socket init, produce its tracks once ready
+  // If the stream arrives after transports are ready, produce it now.
+  // (If it arrives earlier, the "connect" handler above picks it up from the ref.)
   useEffect(() => {
     if (!localStream || !sendTransportRef.current) return;
     void produceStream(localStream);
   }, [localStream, produceStream]);
 
-  const sendMessage = useCallback(
-    (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed || !socketRef.current?.connected) return;
-      socketRef.current.emit("chat-message", trimmed, username);
-    },
-    [username],
-  );
+  const sendMessage = useCallback((text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || !socketRef.current?.connected) return;
+    socketRef.current.emit("chat-message", trimmed, usernameRef.current);
+  }, []);
 
   return {
     connected,

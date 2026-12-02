@@ -113,6 +113,7 @@ const MEDIA_CODECS: msTypes.RouterRtpCodecCapability[] = [
 
 let msWorker: msTypes.Worker | null = null;
 const rooms = new Map<string, RoomState>();
+const roomPromises = new Map<string, Promise<RoomState>>()
 let connections: Record<string, string[]> = {};
 let messages: Record<string, StoredChatMessage[]> = {};
 let timeOnline: Record<string, Date> = {};
@@ -134,19 +135,20 @@ async function getWorker(): Promise<msTypes.Worker> {
   return msWorker;
 }
 
-async function getOrCreateRoom(roomId: string): Promise<RoomState> {
-  const existing = rooms.get(roomId);
-  if (existing) return existing;
-
-  const worker = await getWorker();
-  const router = await worker.createRouter({ mediaCodecs: MEDIA_CODECS });
-
-  const room: RoomState = {
-    router,
-    peers: new Map(),
-  };
-  rooms.set(roomId, room);
-  return room;
+function getOrCreateRoom(roomId: string): Promise<RoomState> {
+  let p = roomPromises.get(roomId);
+  if (!p) {
+    p = (async () => {
+      const worker = await getWorker();
+      const router = await worker.createRouter({ mediaCodecs: MEDIA_CODECS });
+      const room: RoomState = { router, peers: new Map() };
+      rooms.set(roomId, room);
+      return room;
+    })();
+    p.catch(() => roomPromises.delete(roomId));
+    roomPromises.set(roomId, p);
+  }
+  return p;
 }
 
 function getOrcreatePeer(room: RoomState, socketId: string): PeerMediaState {
@@ -173,6 +175,7 @@ function cleanupPeerMedia(roomId: string, socketId: string) {
   peer.producers.forEach((p) => p.close());
   peer.transports.forEach((t) => t.close());
   room.peers.delete(socketId);
+  roomPromises.delete(roomId);
 
   if (room.peers.size === 0) {
     room.router.close();

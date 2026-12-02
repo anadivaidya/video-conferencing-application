@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { register, login } from "../controllers/user.controller.js";
+import { register, login, me } from "../controllers/user.controller.js";
 import {
   addToActivity,
   getAllActivity,
@@ -12,5 +12,6 @@ router.route("/login").post(login);
 router.route("/register").post(register);
 router.route("/add-to-activity").post(verifyToken, addToActivity);
 router.route("/get-all-activity").get(verifyToken, getAllActivity);
+router.route("/me").get(verifyToken, me);
 
 export default router;

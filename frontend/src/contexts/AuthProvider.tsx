@@ -16,17 +16,32 @@ client.interceptors.request.use((config) => {
 })
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [userData, setUserData] = useState<User | null>(null);
+  const [userData, setUserData] = useState<User | null>(() => {
+    try{
+      const raw = localStorage.getItem("user");
+      return raw ? JSON.parse(raw) : null;
+    } catch{
+      return null;
+    }
+  });
+
+  const [authLoading, setAuthLoading] = useState(() => Boolean(localStorage.getItem("token")));
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    client.get("/get-all-activity").catch((error) => {
-      if (error.response?.status === httpStatus.UNAUTHORIZED){
+    client.get("/me").then((res) => {
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      setUserData(res.data.user);
+    }).catch((error) => {
+      if(error.response?.status === httpStatus.UNAUTHORIZED){
         localStorage.removeItem("token");
+        localStorage.removeItem("user");
         setUserData(null);
       }
+    }).finally(() => {
+      setAuthLoading(false);
     })
   }, [])
 
@@ -59,6 +74,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (request.status === httpStatus.OK) {
         localStorage.setItem("token", request.data.token);
         if (request.data.user){
+          localStorage.setItem("user", JSON.stringify(request.data.user));
           setUserData(request.data.user);
         }
       }
@@ -70,11 +86,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const handleLogout = () => {
     localStorage.removeItem("token")
+    localStorage.removeItem("user")
     setUserData(null);
   }
 
   const value: AuthContextType = {
     userData,
+    authLoading,
     setUserData,
     handleRegister,
     handleLogin,
